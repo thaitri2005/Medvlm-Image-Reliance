@@ -1,0 +1,118 @@
+% Build from report/ with tectonic proposal.tex or latexmk -pdf proposal.tex.
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{times} % Same serif family as the final report.
+\usepackage[a4paper,hmargin=27mm,top=44mm,bottom=28mm,
+            headheight=52pt,headsep=22.5pt,footskip=32pt]{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs,tabularx}
+\usepackage{microtype}
+\usepackage{fancyhdr}
+\usepackage[hidelinks,pdftitle={Evaluating Image Reliance in Medical Visual Question Answering},
+            pdfauthor={Tri Thai Huu and Hung Nguyen Le}]{hyperref}
+
+\definecolor{vinred}{HTML}{861615}
+\graphicspath{{assets/}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\includegraphics[width=29mm]{vinuniversity.png}}
+\fancyhead[R]{\small
+  \begin{tabular}[b]{@{}r@{}}
+    College of Engineering and Computer Science\\
+    COMP3040: Computer Vision\\
+    Fall 2026
+  \end{tabular}}
+\fancyfoot[L]{\small COMP3040}
+\fancyfoot[C]{\small Term Project Proposal}
+\fancyfoot[R]{\small \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+\setlength{\parskip}{4pt plus 1pt}
+\raggedbottom
+
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries\color{vinred} Evaluating Image Reliance\\
+    in Medical Visual Question Answering\par}
+  \vspace{9pt}
+  Tri Thai Huu \qquad Hung Nguyen Le\\
+  \small VinUniversity
+\end{center}
+
+\section{Research Question and Motivation}
+
+In medical visual question answering (VQA), a model is given an image and asked a question about it. A model that habitually answers ``no'' to ``Is there a pleural effusion?'' can score well on a test set with few positive cases. Overall accuracy alone does not tell us whether it recognizes an effusion when one is present.
+
+Sadanandan and Behzadan~\cite{consistent} classify answers on chest X-rays by their stability under rephrasing and image removal. We ask \emph{how often MedGemma gives answers that survive both changes, and whether that frequency varies across imaging modalities}. We will compare MedGemma with its general-purpose counterpart. The study will also use image substitution, one of the checks in the earlier work, to see how much the conclusions depend on removing the image.
+
+\section{Proposed Study}
+
+We will use the existing MedGemma-4B~\cite{medgemma} and Gemma-3-4B checkpoints without further training. Each model will answer the same question with its original image, with no image, and with another image drawn from the same dataset and, where known, the same modality. To test stability under rewording, we will keep the original image and use paraphrases screened for changes in meaning.
+
+\begin{table}[h!]
+  \centering
+  \small
+  \caption{Public benchmarks for the proposed evaluation.}
+  \label{tab:data}
+  \begin{tabularx}{\linewidth}{@{}lXl@{}}
+    \toprule
+    Benchmark & Image coverage & Proposed sample \\
+    \midrule
+    \href{https://huggingface.co/datasets/BoKelvin/SLAKE}{SLAKE} &
+      CT, MRI and X-ray & English test questions \\
+    \href{https://osf.io/89kps/}{VQA-RAD} &
+      Radiology & Official test split \\
+    \href{https://huggingface.co/datasets/flaviagiammarino/path-vqa}{PathVQA} &
+      Pathology & Up to 1,000 test questions \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Yes/no questions will be the primary evaluation set because changes can be counted without judging whether two free-text answers mean the same thing. We will sample PathVQA with a fixed seed and analyze open-ended questions separately.
+
+\newpage
+
+\section{Evaluation}
+
+We will report the share of answers that remain unchanged under both rephrasing and image removal, and recalculate it with image substitution in place of removal. We will compare the two models on the same questions and estimate 95\% confidence intervals by resampling images, since one image can contribute several questions. We will compare text-only accuracy with a majority-answer baseline. As a secondary analysis, we will ask whether changes in a model's answer probability when the image is removed can flag errors better than its confidence on the original image.
+
+An unchanged answer after a random swap can be correct for both images. If the initial probes are hard to interpret, we will look for pairs where the same question has opposite correct answers. We can then check whether the model answers both images correctly.
+
+The main output will be a per-dataset comparison with examples of stable answers that are correct and stable answers that are wrong. SLAKE appears in MedGemma's training documentation~\cite{medgemma}, so we will check for overlap with benchmark training splits and use a dataset outside the documented training sources if we extend the comparison.
+
+\section{Implementation and Schedule}
+
+The evaluation will use Python, PyTorch and Hugging Face Transformers, with access to the two checkpoints and one GPU with about 16\,GB of memory. A small pilot will check runtime, answer formats and paraphrase quality. We will then fix the question sample and image assignments and save predictions for analysis. If GPU time is limited, we will drop open-ended scoring before reducing the shared yes/no sample.
+
+\begin{center}
+  \small
+  \begin{tabularx}{\linewidth}{@{}lX@{}}
+    \toprule
+    Milestone & Planned deliverable \\
+    \midrule
+    19 December 2026 & Pilot and first comparison for the progress report. \\
+    5 January 2027 & Presentation with probe comparisons and example cases. \\
+    9 January 2027 & Final report, source code and reproduction instructions. \\
+    \bottomrule
+  \end{tabularx}
+\end{center}
+
+{\small
+\begin{thebibliography}{2}
+  \setlength{\itemsep}{2pt}
+  \bibitem{consistent}
+  B. Sadanandan and V. Behzadan.
+  \href{https://arxiv.org/abs/2603.20985}{Consistent but Dangerous: Per-Sample Safety
+  Classification Reveals False Reliability in Medical Vision-Language Models.}
+  CVPR Workshop, 2026.
+  \bibitem{medgemma}
+  A. Sellergren et al.
+  \href{https://arxiv.org/abs/2507.05201}{MedGemma Technical Report.}
+  arXiv:2507.05201, 2025.
+\end{thebibliography}
+}
+
+\end{document}

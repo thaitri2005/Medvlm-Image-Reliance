@@ -42,13 +42,13 @@
   \small VinUniversity
 \end{center}
 
-\section{Research Question and Motivation}
+\section{Overview and Objectives}
 
 In medical visual question answering (VQA), a model is given an image and asked a question about it. A model that habitually answers ``no'' to ``Is there a pleural effusion?'' can score well on a test set with few positive cases. Overall accuracy alone does not tell us whether it recognizes an effusion when one is present.
 
-Sadanandan and Behzadan~\cite{consistent} classify answers on chest X-rays by their stability under rephrasing and image removal. We ask \emph{how often MedGemma gives answers that survive both changes, and whether that frequency varies across imaging modalities}. We will compare MedGemma with its general-purpose counterpart. The study will also use image substitution, one of the checks in the earlier work, to see how much the conclusions depend on removing the image.
+Sadanandan and Behzadan~\cite{consistent} classify answers on chest X-rays by their stability under rephrasing and image removal. We ask \emph{how often MedGemma gives answers that survive both changes, and whether that frequency varies across imaging modalities}. Our objectives are to (i)~measure this share for MedGemma and its general-purpose counterpart on radiology and pathology benchmarks, (ii)~test whether the conclusion changes when the image is replaced rather than removed, and (iii)~test whether sensitivity to the image helps flag wrong answers.
 
-\section{Proposed Study}
+\section{Methodology}
 
 We will use the existing MedGemma-4B~\cite{medgemma} and Gemma-3-4B checkpoints without further training. Each model will answer the same question with its original image, with no image, and with another image drawn from the same dataset and, where known, the same modality. To test stability under rewording, we will keep the original image and use paraphrases screened for changes in meaning.
 
@@ -71,34 +71,38 @@ We will use the existing MedGemma-4B~\cite{medgemma} and Gemma-3-4B checkpoints 
   \end{tabularx}
 \end{table}
 
-Yes/no questions will be the primary evaluation set because changes can be counted without judging whether two free-text answers mean the same thing. We will sample PathVQA with a fixed seed and analyze open-ended questions separately.
+Yes/no questions will be the primary evaluation set because changes can be counted without judging whether two free-text answers mean the same thing; open-ended questions will be analyzed separately. For each question we will record whether the answer stays the same under both rephrasing and image removal, then repeat with image substitution in place of removal. The two models will be compared on the same questions, with 95\% confidence intervals from resampling images, since one image can contribute several questions. We will also compare text-only accuracy with a majority-answer baseline, and compare changes in answer probability against the model's own confidence as an error signal.
 
-\newpage
+An unchanged answer after a random swap can be correct for both images. If the initial probes are hard to interpret, we will look for pairs where the same question has opposite correct answers. SLAKE appears in MedGemma's training documentation~\cite{medgemma}, so we will check overlap with benchmark training splits before interpreting differences.
 
-\section{Evaluation}
+The pipeline will use Python, PyTorch and Hugging Face Transformers on one 16\,GB GPU. A small pilot will check runtime, answer formats and paraphrase quality before we fix the question sample and save all predictions. If GPU time is limited, we will drop open-ended scoring before reducing the shared yes/no sample.
 
-We will report the share of answers that remain unchanged under both rephrasing and image removal, and recalculate it with image substitution in place of removal. We will compare the two models on the same questions and estimate 95\% confidence intervals by resampling images, since one image can contribute several questions. We will compare text-only accuracy with a majority-answer baseline. As a secondary analysis, we will ask whether changes in a model's answer probability when the image is removed can flag errors better than its confidence on the original image.
+\section{Expected Outcomes}
 
-An unchanged answer after a random swap can be correct for both images. If the initial probes are hard to interpret, we will look for pairs where the same question has opposite correct answers. We can then check whether the model answers both images correctly.
+\begin{itemize}\setlength{\itemsep}{1pt}
+  \item A per-dataset and per-modality comparison of the two models under image removal and substitution, with examples of stable answers that are correct and that are wrong.
+  \item An estimate of text-only accuracy against the majority-answer baseline. We expect a margin on some datasets, most likely PathVQA, whose questions often name the finding.
+  \item A test of whether image sensitivity flags errors better than confidence.
+  \item A reproducible pipeline: fixed question lists, image hashes and saved model outputs.
+\end{itemize}
+We expect the two image probes to agree only partly, since a substituted image can share the original's correct answer.
 
-The main output will be a per-dataset comparison with examples of stable answers that are correct and stable answers that are wrong. SLAKE appears in MedGemma's training documentation~\cite{medgemma}, so we will check for overlap with benchmark training splits and use a dataset outside the documented training sources if we extend the comparison.
-
-\section{Implementation and Schedule}
-
-The evaluation will use Python, PyTorch and Hugging Face Transformers, with access to the two checkpoints and one GPU with about 16\,GB of memory. A small pilot will check runtime, answer formats and paraphrase quality. We will then fix the question sample and image assignments and save predictions for analysis. If GPU time is limited, we will drop open-ended scoring before reducing the shared yes/no sample.
+\section{Team and Task Distribution}
 
 \begin{center}
   \small
   \begin{tabularx}{\linewidth}{@{}lX@{}}
     \toprule
-    Milestone & Planned deliverable \\
+    Member & Responsibilities \\
     \midrule
-    19 December 2026 & Pilot and first comparison for the progress report. \\
-    5 January 2027 & Presentation with probe comparisons and example cases. \\
-    9 January 2027 & Final report, source code and reproduction instructions. \\
+    Tri Thai Huu & Inference pipeline and GPU runs, model access, scoring and statistics. \\
+    Hung Nguyen Le & Dataset preparation, paraphrase generation and screening, manual spot-check. \\
+    Both & Analysis, figures, report and presentation. \\
     \bottomrule
   \end{tabularx}
 \end{center}
+
+Milestones: pilot and first comparison for the progress report (19 December 2026); presentation (5 January 2027); final report, code and reproduction instructions (9 January 2027).
 
 {\small
 \begin{thebibliography}{2}
